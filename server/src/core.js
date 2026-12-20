@@ -32,6 +32,11 @@ async function requireAuth(req, res, next) {
     if (!payload || payload.typ !== 'login') throw new ApiError(401, 'UNAUTHORIZED', '登录已失效，请重新登录');
     const user = await prisma.user.findFirst({ where: { id: payload.userId, organizationId: payload.orgId } });
     if (!user || !user.enabled) throw new ApiError(401, 'UNAUTHORIZED', '账号不存在或已停用');
+    // 单账号单设备：会话号与当前唯一会话不一致即已被新登录踢下线。
+    // sessionId 为空=该账号在本功能上线后还没登录过，放行存量 token，下次登录起生效。
+    if (user.sessionId && payload.sid !== user.sessionId) {
+      throw new ApiError(401, 'SESSION_KICKED', '账号已在其他设备登录，本设备已下线，请重新登录');
+    }
     const org = await prisma.organization.findUnique({ where: { id: user.organizationId } });
     assertOrgUsable(org); // 停用/到期后已发 token 也立即失效
     req.user = user;

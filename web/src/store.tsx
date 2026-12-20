@@ -25,6 +25,7 @@ interface AppState {
   login: (token: string, user: User, org: Organization | null) => void;
   logout: () => void;
   storeName: string;
+  authNotice: string;
   setOrg: (o: Organization | null) => void;
 }
 
@@ -51,6 +52,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [org, setOrg] = useState<Organization | null>(null);
   const [page, setPage] = useState<PageKey>('home');
   const [params, setParams] = useState<NavParams>({});
+  const [authNotice, setAuthNotice] = useState('');
   const [dashboard, setDashboard] = useState<Dashboard>({ waitingVisits: 0, unpaidOrders: 0, groomingToday: 0, raw: {} });
   const timer = useRef<number | undefined>(undefined);
 
@@ -78,11 +80,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setToken(token);
     setUser({ ...u, name: u.name || (u as { displayName?: string }).displayName });
     setOrg(o);
+    setAuthNotice('');
     setPage('home');
     setParams({});
   }, []);
 
-  useEffect(() => { setUnauthorizedHandler(() => { setUser(null); setOrg(null); }); }, []);
+  useEffect(() => { setUnauthorizedHandler((message, code) => { setUser(null); setOrg(null); if (code === 'SESSION_KICKED' && message) setAuthNotice(message); }); }, []);
 
   // 已有 token 时恢复登录态
   useEffect(() => {
@@ -102,7 +105,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const storeName = (org?.name as string) || '阳光宠物诊所';
   return (
-    <Ctx.Provider value={{ user, org, page, params, nav, dashboard, refreshDashboard, login, logout, storeName, setOrg }}>
+    <Ctx.Provider value={{ user, org, page, params, nav, dashboard, refreshDashboard, login, logout, storeName, authNotice, setOrg }}>
       {children}
     </Ctx.Provider>
   );

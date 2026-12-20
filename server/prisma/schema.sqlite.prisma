@@ -70,6 +70,7 @@ model User {
   enabled            Boolean   @default(true)
   settingsFailCount  Int       @default(0)
   settingsLockedUntil DateTime?
+  sessionId          String    @default("") // 当前唯一在线会话（单账号单设备，后登踢先登）
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 

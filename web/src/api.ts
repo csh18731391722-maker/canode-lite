@@ -19,8 +19,8 @@ export class ApiError extends Error {
   }
 }
 
-let onUnauthorized: (() => void) | null = null;
-export const setUnauthorizedHandler = (fn: () => void) => { onUnauthorized = fn; };
+let onUnauthorized: ((message?: string, code?: string) => void) | null = null;
+export const setUnauthorizedHandler = (fn: (message?: string, code?: string) => void) => { onUnauthorized = fn; };
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -46,7 +46,10 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     const message = err?.message || (typeof data === 'string' && data ? data : `请求失败（${res.status}），请稍后重试。`);
     if (res.status === 401 && !path.startsWith('/auth/login') && !path.startsWith('/settings/unlock')) {
       setToken('');
-      onUnauthorized?.();
+      setSettingsToken('');
+      // 被其他设备登录踢下线：把提示带到登录页展示
+      if (err?.code === 'SESSION_KICKED') sessionStorage.setItem('canode_lite_kicked_notice', message);
+      onUnauthorized?.(message, err?.code);
     }
     throw new ApiError(message, res.status, err?.code, data);
   }

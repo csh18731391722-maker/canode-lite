@@ -69,6 +69,29 @@ test('登录：错密码 401，正确返回 token/user/organization', async () =
   assert.equal(noAuth.status, 401);
 });
 
+test('单账号单设备：后登踢先登，admin/员工同规则，不同账号互不影响', async () => {
+  // admin 在第二台设备登录，旧 token 立即失效并给明确提示
+  const adminToken2 = await login('admin', 'admin-pw');
+  const kickedAdmin = await req('GET', '/api/me', { token: adminToken });
+  assert.equal(kickedAdmin.status, 401);
+  assert.equal(kickedAdmin.data.error?.code, 'SESSION_KICKED');
+  assert.match(kickedAdmin.data.error?.message || '', /账号已在其他设备登录/);
+  const meNew = await req('GET', '/api/me', { token: adminToken2 });
+  assert.equal(meNew.status, 200);
+  adminToken = adminToken2; // 后续用例用新会话
+
+  // 员工同规则；另一员工账号不受影响
+  const staffToken2 = await login('13911111111', 'staff-pw');
+  const kickedStaff = await req('GET', '/api/me', { token: staffToken });
+  assert.equal(kickedStaff.status, 401);
+  assert.equal(kickedStaff.data.error?.code, 'SESSION_KICKED');
+  const meStaff2 = await req('GET', '/api/me', { token: staff2Token });
+  assert.equal(meStaff2.status, 200);
+  const meOrgB = await req('GET', '/api/me', { token: orgBToken });
+  assert.equal(meOrgB.status, 200);
+  staffToken = staffToken2;
+});
+
 test('核心链路：建档→挂号→接诊开单→收款即完成扣库存（无发药步骤），幂等不重复', async () => {
   const created = await req('POST', '/api/customers', {
     token: staffToken,

@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const { prisma, publicUser, publicOrg, publicCatalog, discountRatesOf, assertOrgUsable } = require('./core');
 const { verifyPassword, signJwt } = require('./auth');
 const { ApiError, bad, notFound, unprocessable, beijingDayRange, usesLabel, USE_LABEL, LIMITS, checkLen, parsePage } = require('./util');
@@ -16,7 +17,10 @@ function registerBasic(app, requireAuth) {
     if (!user) throw new ApiError(401, 'LOGIN_FAILED', '账号或密码不正确');
     const org = await prisma.organization.findUnique({ where: { id: user.organizationId } });
     assertOrgUsable(org); // 停用/到期给明确提示，不发 token
-    const token = signJwt({ typ: 'login', userId: user.id, orgId: user.organizationId, role: user.role }, 7 * 24 * 3600);
+    // 单账号单设备：每次登录换新会话号，旧设备 token 立即失效（后登踢先登）
+    const sessionId = crypto.randomUUID();
+    await prisma.user.update({ where: { id: user.id }, data: { sessionId } });
+    const token = signJwt({ typ: 'login', userId: user.id, orgId: user.organizationId, role: user.role, sid: sessionId }, 7 * 24 * 3600);
     res.json({ token, user: publicUser(user), organization: publicOrg(org) });
   }));
 

@@ -7,9 +7,13 @@ import { useApp } from '../store';
 import type { Organization, User } from '../types';
 
 export default function LoginPage() {
-  const { login } = useApp();
+  const { login, authNotice } = useApp();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(() => {
+    const notice = sessionStorage.getItem('canode_lite_kicked_notice') || '';
+    if (notice) sessionStorage.removeItem('canode_lite_kicked_notice');
+    return notice;
+  });
 
   const submit = async (v: { username: string; password: string }) => {
     setBusy(true);
@@ -28,7 +32,7 @@ export default function LoginPage() {
       <div className="login-box">
         <div style={{ fontSize: 24, fontWeight: 700 }}>康诺德 Lite</div>
         <div className="muted" style={{ margin: '4px 0 26px' }}>宠物诊所 · 挂号接诊收银一页办完</div>
-        {error && <Alert type="error" showIcon message={error} style={{ marginBottom: 16 }} />}
+        {(error || authNotice) && <Alert type="error" showIcon message={error || authNotice} style={{ marginBottom: 16 }} />}
         <Form layout="vertical" onFinish={submit}>
           <Form.Item name="username" label="账号" rules={[{ required: true, message: '请输入账号（手机号或 admin）' }]}>
             <Input size="large" prefix={<UserOutlined />} placeholder="手机号或 admin" autoFocus autoComplete="username" />
