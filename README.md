@@ -14,9 +14,9 @@
 
 | 客户管理（一客多宠、储值次卡、分类折扣） | 收银日结 |
 |---|---|
-| ![客户管理](https://gitee.com/Petcarepro/canode-lite/raw/main/docs/screenshots/customer.png) | ![收银日结](https://gitee.com/Petcarepro/canode-lite/raw/main/docs/screenshots/cashier.png) |
+| ![客户管理](https://vetpro.cn/assets/lite-screenshots/customer.png) | ![收银日结](https://vetpro.cn/assets/lite-screenshots/cashier.png) |
 | 库存与流水 | 处方固定模板打印 |
-| ![库存流水](https://gitee.com/Petcarepro/canode-lite/raw/main/docs/screenshots/inventory.png) | ![处方打印](https://gitee.com/Petcarepro/canode-lite/raw/main/docs/screenshots/prescription.png) |
+| ![库存流水](https://vetpro.cn/assets/lite-screenshots/inventory.png) | ![处方打印](https://vetpro.cn/assets/lite-screenshots/prescription.png) |
 
 截图均为虚构演示数据。
 
