@@ -1,14 +1,14 @@
 # 康诺德 Lite（Canode Lite）
 
-**小型宠物诊所轻量管理系统 · 开源免费（AGPL-3.0）**
+**康诺德旗下轻量版 · 小型宠物诊所管理系统 · 开源免费（AGPL-3.0）**
 
 面向小型宠物诊所、夫妻店与洗护零售型门店。挂号、接诊、收银、洗护、零售、库存、客户管理一条链跑完，不做大医院的复杂分工。共 3 个账号（1 个管理员 + 2 个员工），开箱即用。
 
 - 在线演示：https://lite.vetpro.cn （演示数据为虚构示例）
-- 官网介绍：https://vetpro.cn/lite.html
+- 官网介绍（康诺德旗下 Lite）：https://vetpro.cn/lite.html
 - 源码：[GitHub](https://github.com/csh18731391722-maker/canode-lite) · [Gitee](https://gitee.com/Petcarepro/canode-lite)
 
-> 康诺德 Lite 是轻量版，适合小型诊所；需要住院、手术麻醉、检验影像、连锁多店等全功能，请看康诺德全功能版（官网介绍页有对比）。
+> 康诺德 Lite 是康诺德旗下轻量版，适合小型诊所；需要住院、手术麻醉、检验影像、连锁多店等全功能，请看康诺德全功能版（官网介绍页有对比）。
 
 ## 界面截图
 
