@@ -1,0 +1,18 @@
+-- MySQL 默认 String=VARCHAR(191)：幂等结果 JSON、病历长文本等会超长报错（零售收款实证）。
+ALTER TABLE `Organization` MODIFY `receiptHeader` TEXT NOT NULL, MODIFY `prescriptionHeader` TEXT NOT NULL, MODIFY `printFooter` TEXT NOT NULL;
+ALTER TABLE `Customer` MODIFY `note` TEXT NOT NULL;
+ALTER TABLE `Pet` MODIFY `allergyNote` TEXT NOT NULL;
+ALTER TABLE `Visit` MODIFY `chiefComplaint` TEXT NOT NULL, MODIFY `diagnosis` TEXT NOT NULL, MODIFY `advice` TEXT NOT NULL;
+ALTER TABLE `VisitItem` MODIFY `doseText` TEXT NOT NULL;
+ALTER TABLE `GroomingOrder` MODIFY `note` TEXT NOT NULL;
+ALTER TABLE `Order` MODIFY `note` TEXT NOT NULL;
+ALTER TABLE `Payment` MODIFY `reason` TEXT NOT NULL;
+ALTER TABLE `StoredValueTxn` MODIFY `note` TEXT NOT NULL;
+ALTER TABLE `PurchaseOrder` MODIFY `note` TEXT NOT NULL;
+ALTER TABLE `StockMovement` MODIFY `note` TEXT NOT NULL;
+ALTER TABLE `AuditLog` MODIFY `detail` TEXT NOT NULL;
+ALTER TABLE `IdempotencyKey` MODIFY `resultJson` TEXT NOT NULL;
+
+-- 接诊基础体征（全部可空）
+ALTER TABLE `Visit` ADD COLUMN `tempC` DOUBLE NULL, ADD COLUMN `heartRate` INTEGER NULL, ADD COLUMN `respRate` INTEGER NULL, ADD COLUMN `spo2` INTEGER NULL, ADD COLUMN `bpSystolic` INTEGER NULL, ADD COLUMN `bpDiastolic` INTEGER NULL;
+ALTER TABLE `Payment` ADD COLUMN `operatorName` VARCHAR(191) NOT NULL DEFAULT '';

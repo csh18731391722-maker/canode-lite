@@ -1,0 +1,9 @@
+.git
+node_modules
+**/node_modules
+web/dist
+server/generated
+.env
+**/.env
+*.db
+*.log

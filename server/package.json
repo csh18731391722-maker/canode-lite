@@ -1,0 +1,23 @@
+{
+  "dependencies": {
+    "@prisma/client": "^6.19.0",
+    "express": "^4.21.2",
+    "prisma": "^6.19.0"
+  },
+  "main": "src/start.js",
+  "name": "canode-lite-v3-server",
+  "prisma": {
+    "seed": "node prisma/seed.js"
+  },
+  "private": true,
+  "scripts": {
+    "db:push:sqlite": "node scripts/gen-sqlite-schema.js && DATABASE_URL=file:./dev.db prisma db push --schema prisma/schema.sqlite.prisma --skip-generate && DATABASE_URL=file:./dev.db prisma generate --schema prisma/schema.sqlite.prisma",
+    "dev": "node --watch src/start.js",
+    "gen:sqlite-schema": "node scripts/gen-sqlite-schema.js",
+    "seed": "node prisma/seed.js",
+    "seed:sqlite": "DATABASE_URL=file:./dev.db node prisma/seed.js",
+    "start": "node src/start.js",
+    "test": "node scripts/prepare-test-db.js && node --test test/*.test.js"
+  },
+  "version": "3.0.0"
+}

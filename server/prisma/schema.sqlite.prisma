@@ -1,0 +1,389 @@
+// 自动生成，勿手改：node scripts/gen-sqlite-schema.js
+// Canode Lite v3 — 生产 MySQL；本地测试由 scripts/gen-sqlite-schema.js 生成同构 SQLite schema。
+// 可移植纪律：金额整数分 *Cents，数量 Float，状态 String，不用 enum/Json/Decimal。
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma-sqlite"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Organization {
+  id                  String    @id @default(cuid())
+  slug                String    @unique
+  name                String
+  phone               String    @default("")
+  address             String    @default("")
+  receiptHeader       String    @default("")
+  prescriptionHeader  String    @default("")
+  printFooter         String    @default("")
+  paymentMethods      String    @default("wechat,alipay,cash,stored,card,other")
+  printReceipt        Boolean   @default(true)
+  printPrescription   Boolean   @default(true)
+  subscriptionPlan    String    @default("trial")
+  subscriptionStartsAt DateTime?
+  subscriptionExpiresAt DateTime?
+  subscriptionAmountCents Int? // 台账金额（分），定价未拍板可空，不写死价格
+  contactName         String    @default("")
+  contactPhone        String    @default("")
+  status              String    @default("active") // active | disabled（签发台停用，数据保留）
+  note                String    @default("")
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+}
+
+// 平台管理员（签发台专用，与门店账号完全隔离，门店账号不可见不可调）
+model PlatformUser {
+  id           String   @id @default(cuid())
+  username     String   @unique
+  displayName  String   @default("")
+  passwordHash String
+  enabled      Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+// 签发台操作留痕：谁何时开通/续费/停用/恢复/重置密码/改联系信息
+model PlatformAuditLog {
+  id             String   @id @default(cuid())
+  actorId        String
+  actorName      String   @default("")
+  action         String
+  organizationId String?
+  detail         String   @default("")
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, createdAt])
+  @@index([createdAt])
+}
+
+model User {
+  id                 String    @id @default(cuid())
+  organizationId     String
+  username           String
+  displayName        String    @default("")
+  role               String    @default("staff") // admin | staff
+  passwordHash       String
+  enabled            Boolean   @default(true)
+  settingsFailCount  Int       @default(0)
+  settingsLockedUntil DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@unique([organizationId, username])
+  @@index([organizationId])
+}
+
+model Customer {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  phone          String   @default("")
+  note           String   @default("")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([organizationId, phone])
+  @@index([organizationId, name])
+}
+
+model Pet {
+  id             String    @id @default(cuid())
+  organizationId String
+  customerId     String
+  name           String
+  species        String    @default("dog") // dog | cat | other
+  breed          String    @default("")
+  sex            String    @default("")
+  weightKg       Float?
+  birthDate      DateTime?
+  allergyNote    String    @default("")
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([organizationId, customerId])
+  @@index([organizationId, name])
+}
+
+model CatalogItem {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  kind           String   @default("product") // drug | service | package | product
+  unit           String   @default("件")
+  priceCents     Int      @default(0)
+  costCents      Int      @default(0)
+  stockQty       Float    @default(0)
+  barcode        String?
+  useMedical     Boolean  @default(false)
+  useGrooming    Boolean  @default(false)
+  useRetail      Boolean  @default(false)
+  cardTimes      Int?
+  dosePerKg      Float?
+  doseUnitText   String   @default("")
+  presetKey      String?
+  enabled        Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([organizationId, barcode])
+  @@unique([organizationId, presetKey])
+  @@index([organizationId, name])
+}
+
+model Visit {
+  id             String   @id @default(cuid())
+  organizationId String
+  petId          String
+  customerId     String
+  status         String   @default("waiting") // waiting|in_progress|unpaid|done|cancelled（paid/dispensed 为旧版存量状态，迁移后不再产生）
+  chiefComplaint String   @default("")
+  diagnosis      String   @default("")
+  advice         String   @default("")
+  weightKg       Float?
+  tempC          Float?
+  heartRate      Int?
+  respRate       Int?
+  spo2           Int?
+  bpSystolic     Int?
+  bpDiastolic    Int?
+  orderId        String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([organizationId, status, createdAt])
+  @@index([organizationId, petId])
+}
+
+model VisitItem {
+  id             String  @id @default(cuid())
+  organizationId String
+  visitId        String
+  catalogItemId  String?
+  name           String
+  unit           String  @default("")
+  priceCents     Int     @default(0)
+  qty            Float   @default(1)
+  amountCents    Int     @default(0)
+  doseText       String  @default("")
+  dispensed      Boolean @default(false)
+  sortOrder      Int     @default(0)
+
+  @@index([organizationId, visitId])
+}
+
+model GroomingOrder {
+  id             String   @id @default(cuid())
+  organizationId String
+  petId          String
+  customerId     String
+  status         String   @default("waiting") // waiting|doing|done|cancelled
+  orderId        String?
+  note           String   @default("")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([organizationId, status, createdAt])
+  @@index([organizationId, petId])
+}
+
+model GroomingItem {
+  id             String  @id @default(cuid())
+  organizationId String
+  groomingId     String
+  catalogItemId  String?
+  name           String
+  unit           String  @default("")
+  priceCents     Int     @default(0)
+  qty            Float   @default(1)
+  amountCents    Int     @default(0)
+  redeemed       Boolean @default(false)
+  sortOrder      Int     @default(0)
+
+  @@index([organizationId, groomingId])
+}
+
+model Order {
+  id             String    @id @default(cuid())
+  organizationId String
+  source         String // visit|grooming|retail|member
+  status         String    @default("unpaid") // unpaid|paid|partial|refunded|cancelled|held
+  customerId     String?
+  petId          String?
+  visitId        String?
+  groomingId     String?
+  totalCents     Int       @default(0)
+  memberDiscountCents Int  @default(0) // 会员分类折扣合计（按明细折后差额汇总）
+  discountCents  Int       @default(0) // 整单手动优惠（会员折扣之后再减）
+  cardCoveredCents Int     @default(0)
+  paidCents      Int       @default(0)
+  refundedCents  Int       @default(0)
+  note           String    @default("")
+  paidAt         DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([organizationId, status, createdAt])
+  @@index([organizationId, source, createdAt])
+  @@index([organizationId, customerId])
+}
+
+model OrderItem {
+  id             String @id @default(cuid())
+  organizationId String
+  orderId        String
+  catalogItemId  String?
+  name           String
+  unit           String @default("")
+  priceCents     Int    @default(0)
+  qty            Float  @default(1)
+  amountCents    Int    @default(0)
+  category       String @default("") // medical|grooming|retail|member（会员折扣分类）
+  discountRate   Float? // 本行会员折数快照（如 8.5；空=无折扣）
+  memberDiscountCents Int @default(0) // 本行会员折扣金额
+  refundedQty    Float  @default(0) // 累计已退数量（按明细退款封顶）
+  refundedCents  Int    @default(0) // 累计已退金额（含优惠分摊后的实退）
+  sortOrder      Int    @default(0)
+
+  @@index([organizationId, orderId])
+}
+
+model Payment {
+  id             String   @id @default(cuid())
+  organizationId String
+  orderId        String
+  method         String // wechat|alipay|cash|stored|card|other
+  amountCents    Int
+  kind           String   @default("pay") // pay | refund
+  operatorName   String   @default("")
+  reason         String   @default("")
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, createdAt])
+  @@index([organizationId, orderId])
+}
+
+model StoredValueAccount {
+  id             String   @id @default(cuid())
+  organizationId String
+  customerId     String
+  principalCents Int      @default(0)
+  giftCents      Int      @default(0)
+  medicalDiscountRate  Float? // 医疗折数（如 8.5=8.5折；空/10=无折扣）
+  groomingDiscountRate Float? // 洗护折数
+  retailDiscountRate   Float? // 零售折数
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([organizationId, customerId])
+}
+
+model StoredValueTxn {
+  id             String   @id @default(cuid())
+  organizationId String
+  customerId     String
+  type           String // recharge|consume|refund_card|refund_to_stored
+  principalDelta Int      @default(0)
+  giftDelta      Int      @default(0)
+  orderId        String?
+  note           String   @default("")
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, customerId, createdAt])
+}
+
+model CardAccount {
+  id             String   @id @default(cuid())
+  organizationId String
+  customerId     String
+  packageItemId  String
+  name           String   @default("")
+  totalTimes     Int      @default(0)
+  remainingTimes Int      @default(0)
+  orderId        String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([organizationId, customerId])
+}
+
+model CardRedemption {
+  id             String   @id @default(cuid())
+  organizationId String
+  cardAccountId  String
+  customerId     String
+  groomingId     String?
+  groomingItemId String?
+  orderId        String?
+  refunded       Boolean  @default(false) // 退款时已退回次数，防重复退
+  times          Int      @default(1)
+  amountCents    Int      @default(0)
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, cardAccountId])
+}
+
+model PurchaseOrder {
+  id             String   @id @default(cuid())
+  organizationId String
+  supplier       String   @default("")
+  totalCostCents Int      @default(0)
+  note           String   @default("")
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, createdAt])
+}
+
+model PurchaseItem {
+  id             String    @id @default(cuid())
+  organizationId String
+  purchaseId     String
+  catalogItemId  String
+  name           String    @default("")
+  qty            Float     @default(1)
+  costCents      Int       @default(0)
+  expiryDate     DateTime?
+
+  @@index([organizationId, purchaseId])
+}
+
+model StockMovement {
+  id             String   @id @default(cuid())
+  organizationId String
+  catalogItemId  String
+  deltaQty       Float
+  reason         String // purchase|dispense|retail|grooming|adjust|refund_restock|seed
+  refId          String?
+  operatorName   String   @default("")
+  balanceAfter   Float? // 变动后库存（旧流水为空，查询时按现库存倒算）
+  note           String   @default("")
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, catalogItemId, createdAt])
+}
+
+model AuditLog {
+  id             String   @id @default(cuid())
+  organizationId String
+  actorUserId    String
+  actorName      String   @default("")
+  action         String
+  detail         String   @default("")
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId, createdAt])
+}
+
+model IdempotencyKey {
+  id             String   @id @default(cuid())
+  organizationId String
+  scope          String
+  key            String
+  resultJson     String
+  createdAt      DateTime @default(now())
+
+  @@unique([organizationId, scope, key])
+}

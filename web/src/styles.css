@@ -1,0 +1,189 @@
+:root {
+  --primary: #0b63e5;
+  --success: #1fad66;
+  --warning: #fa8c16;
+  --error: #e5484d;
+  --text: #1a2433;
+  --muted: #5a6b82;
+  --bg: #f5f7fa;
+  --border: #e3e9f2;
+  --selected: #e9f1fd;
+}
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  font-family: "PingFang SC", "Microsoft YaHei", -apple-system, "Segoe UI", sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  font-size: 14px;
+}
+.num, .ant-table-cell .num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+/* 扫码框等带图标输入：图标与占位字留足间距，避免首字被图标挡住 */
+.ant-input-affix-wrapper .ant-input-prefix { margin-inline-end: 8px; }
+.muted { color: var(--muted); }
+.small { font-size: 12px; }
+.page-title { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+.page-sub { color: var(--muted); margin: 0 0 16px; }
+.section-title { font-size: 16px; font-weight: 600; margin: 0 0 12px; }
+.panel {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px 20px;
+}
+.panel + .panel { margin-top: 16px; }
+.divider-row { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 12px; }
+.money { font-variant-numeric: tabular-nums; font-weight: 600; }
+.money-lg { font-size: 20px; font-variant-numeric: tabular-nums; font-weight: 700; }
+
+/* 侧栏：白底，选中浅蓝底 + 主色字，左边 3px 主色条 */
+.sider-brand { padding: 18px 20px 14px; border-bottom: 1px solid var(--border); }
+.sider-brand .brand-name { font-size: 18px; font-weight: 700; color: var(--text); letter-spacing: .5px; }
+.sider-brand .brand-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  height: 46px; padding: 0 20px; cursor: pointer; color: var(--text);
+  border-left: 3px solid transparent; font-size: 15px; user-select: none;
+}
+.nav-item:hover { background: var(--bg); }
+.nav-item.active { background: var(--selected); color: var(--primary); border-left-color: var(--primary); font-weight: 600; }
+.nav-item .anticon { font-size: 17px; }
+.nav-badge {
+  margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px;
+  border-radius: 10px; background: var(--warning); color: #fff;
+  font-size: 12px; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums;
+}
+.nav-badge.red { background: var(--error); }
+
+.status-chip {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  padding: 4px 12px; border: 1px solid var(--border); border-radius: 6px; background: #fff;
+  font-size: 13px; color: var(--muted);
+}
+.status-chip:hover { border-color: var(--primary); color: var(--primary); }
+.status-chip b { color: var(--text); font-variant-numeric: tabular-nums; }
+.status-chip.hot b { color: var(--warning); }
+
+/* 搜索结果行 */
+.result-row {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+  border-bottom: 1px solid var(--border); cursor: pointer;
+}
+.result-row:hover { background: var(--selected); }
+.result-row:last-child { border-bottom: none; }
+.pet-avatar {
+  width: 38px; height: 38px; border-radius: 8px; flex: none;
+  background: var(--selected); color: var(--primary);
+  display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 16px;
+}
+
+/* 支付方式块 */
+.pay-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.pay-block {
+  border: 1px solid var(--border); border-radius: 8px; padding: 14px 10px;
+  text-align: center; cursor: pointer; background: #fff; min-height: 74px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+}
+.pay-block:hover { border-color: var(--primary); }
+.pay-block.selected { border-color: var(--primary); background: var(--selected); color: var(--primary); font-weight: 600; }
+.pay-block.disabled { opacity: .45; cursor: not-allowed; background: var(--bg); }
+.pay-block .anticon { font-size: 22px; }
+
+/* 底部固定操作条 */
+.bottom-bar {
+  position: sticky; bottom: 0; z-index: 5;
+  background: #fff; border: 1px solid var(--border); border-radius: 8px;
+  padding: 12px 20px; margin-top: 16px;
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  box-shadow: 0 -2px 10px rgba(26, 36, 51, .05);
+}
+
+.todo-row { display: flex; align-items: center; gap: 8px; padding: 9px 2px; border-bottom: 1px solid var(--border); cursor: pointer; }
+.todo-row:hover { color: var(--primary); }
+.todo-row:last-child { border-bottom: none; }
+.check-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 2px; border-bottom: 1px solid var(--border); }
+.check-row:last-child { border-bottom: none; }
+
+.login-wrap { min-height: 100%; display: flex; align-items: center; justify-content: center; background: var(--bg); padding: 24px; }
+.login-box { width: 400px; max-width: 100%; background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 36px 36px 28px; }
+
+/* 打印：只打小票/处方区 */
+.print-area { display: none; }
+/* 固定处方模板版式（预览与打印共用） */
+.rx-sheet { border: 1.2px solid #111; padding: 18px 24px 12px; color: #111; background: #fff;
+  font-family: "SimSun", "Songti SC", serif; font-size: 13px; line-height: 1.45; }
+.rx-org { text-align: center; font-size: 20px; font-weight: 700; letter-spacing: 1px; }
+.rx-doc { text-align: center; font-size: 16px; font-weight: 700; letter-spacing: 6px; margin: 2px 0 10px; }
+.rx-info { display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 8px 26px; padding-bottom: 10px; border-bottom: 1px solid #111; }
+.rx-field { display: flex; align-items: flex-end; min-width: 0; }
+.rx-field.wide { grid-column: span 2; }
+.rx-field-label { white-space: nowrap; }
+.rx-value { flex: 1; min-height: 18px; padding: 0 8px 1px; border-bottom: .7px solid #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rx-main { display: grid; grid-template-columns: 31% 69%; min-height: 180px; border-bottom: 1px solid #111; }
+.rx-diagnosis { padding: 12px 16px 8px 0; border-right: 1px solid #111; white-space: pre-wrap; word-break: break-word; }
+.rx-vitals { margin-top: 8px; font-size: 12px; }
+.rx-allergy { margin-top: 8px; font-weight: 700; }
+.rx-rp { padding: 12px 0 8px 16px; }
+.rx-rp-title { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+.rx-line { display: grid; grid-template-columns: 20px minmax(0, 1fr) 110px; gap: 4px; margin-bottom: 7px; align-items: start; }
+.rx-drug { font-weight: 600; word-break: break-word; }
+.rx-qty { text-align: right; white-space: nowrap; }
+.rx-usage { grid-column: 2 / 4; padding-left: 12px; word-break: break-word; }
+.rx-services { margin-top: 10px; padding-top: 6px; border-top: .6px dashed #888; }
+.rx-note { margin-top: 10px; padding-top: 6px; border-top: .6px dashed #888; white-space: pre-wrap; word-break: break-word; }
+.rx-sign { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 32px; padding-top: 14px; }
+.rx-sign span { display: inline-block; min-width: 110px; min-height: 18px; border-bottom: .7px solid #333; text-align: center; }
+.rx-foot { display: grid; grid-template-columns: 1fr auto 1fr; gap: 16px; margin-top: 8px; font-size: 11px; color: #444; }
+.rx-foot span:last-child { text-align: right; }
+.rx-contact { margin-top: 4px; font-size: 11px; color: #444; }
+@page rxpage { size: A5 landscape; margin: 10mm; }
+@media print {
+  body * { visibility: hidden; }
+  .print-area.rx { page: rxpage; }
+  .print-area, .print-area * { visibility: visible; }
+  .print-area {
+    display: block; position: absolute; left: 0; top: 0; width: 100%;
+    font-size: 13px; color: #000; padding: 8px;
+  }
+  .print-area table { width: 100%; border-collapse: collapse; }
+  .print-area td, .print-area th { padding: 3px 4px; border-bottom: 1px dashed #bbb; text-align: left; }
+  .print-area .right { text-align: right; }
+  .print-area h2 { text-align: center; font-size: 17px; margin: 0 0 2px; }
+  .print-area .center { text-align: center; }
+}
+.receipt-preview { border: 1px solid var(--border); border-radius: 8px; padding: 16px 20px; background: #fff; font-size: 13px; }
+.receipt-preview table { width: 100%; border-collapse: collapse; }
+.receipt-preview td, .receipt-preview th { padding: 4px; border-bottom: 1px dashed var(--border); text-align: left; }
+.receipt-preview .right { text-align: right; }
+
+@media (max-width: 1100px) {
+  .pay-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* 客户管理详情布局 */
+.cust-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.cust-head-name { font-size: 18px; font-weight: 700; white-space: nowrap; }
+.cust-head-meta { color: var(--muted, #667085); white-space: nowrap; }
+.cust-head-actions { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; }
+.cust-edit-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px;
+  padding: 10px 12px; background: #f5f7fa; border-radius: 8px; }
+.cust-section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cust-pet-card { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+  border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin-top: 8px; background: #fff; }
+.cust-pet-info { flex: 1 1 180px; min-width: 0; }
+.cust-pet-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.cust-stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.cust-stat { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; background: #f5f7fa; min-width: 0; }
+.cust-stat-label { color: var(--muted, #667085); font-size: 12px; margin-bottom: 2px; }
+.cust-discount-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
+.cust-discount-item { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.cust-rate-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.cust-rate-tags .ant-tag { white-space: nowrap; margin: 0; }
+/* 点宠物「看历史」平滑滚到历史区并短暂高亮，确认筛选已生效 */
+.cust-history { scroll-margin-top: 76px; border-radius: 8px; transition: background .4s ease; }
+.cust-history-flash { background: var(--selected); }
+@media (max-width: 640px) {
+  .cust-stat-grid { grid-template-columns: 1fr; }
+  .cust-head-actions { margin-left: 0; }
+}
