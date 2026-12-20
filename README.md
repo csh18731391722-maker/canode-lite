@@ -1,10 +1,24 @@
 # 康诺德 Lite（Canode Lite）
 
-面向小型宠物诊所、夫妻店与洗护零售型门店的轻量管理系统。挂号、接诊、收银、洗护、零售、库存、客户管理一条链跑完，不做大医院的复杂分工。
+**小型宠物诊所轻量管理系统 · 开源免费（AGPL-3.0）**
 
-**开源免费（AGPL-3.0）。**
+面向小型宠物诊所、夫妻店与洗护零售型门店。挂号、接诊、收银、洗护、零售、库存、客户管理一条链跑完，不做大医院的复杂分工。共 3 个账号（1 个管理员 + 2 个员工），开箱即用。
 
-<!-- 截图占位：部署后把界面截图放到 docs/screenshots/ 并在此引用 -->
+- 在线演示：https://lite.vetpro.cn （演示数据为虚构示例）
+- 官网介绍：https://vetpro.cn/lite.html
+- 源码：[GitHub](https://github.com/csh18731391722-maker/canode-lite) · [Gitee](https://gitee.com/Petcarepro/canode-lite)
+
+> 康诺德 Lite 是轻量版，适合小型诊所；需要住院、手术麻醉、检验影像、连锁多店等全功能，请看康诺德全功能版（官网介绍页有对比）。
+
+## 界面截图
+
+| 客户管理（一客多宠、储值次卡、分类折扣） | 收银日结 |
+|---|---|
+| ![客户管理](https://gitee.com/Petcarepro/canode-lite/raw/main/docs/screenshots/customer.png) | ![收银日结](https://gitee.com/Petcarepro/canode-lite/raw/main/docs/screenshots/cashier.png) |
+| 库存与流水 | 处方固定模板打印 |
+| ![库存流水](https://gitee.com/Petcarepro/canode-lite/raw/main/docs/screenshots/inventory.png) | ![处方打印](https://gitee.com/Petcarepro/canode-lite/raw/main/docs/screenshots/prescription.png) |
+
+截图均为虚构演示数据。
 
 ## 功能
 
@@ -19,7 +33,7 @@
 - **打印**：处方固定模板（A5 横向，不带金额）、收款小票，抬头/电话/地址在系统设置里配。
 - **导入**：Excel 导入老客户与目录，行级报错不整批失败。
 - **账号**：共 3 个（1 个 admin + 2 个员工），员工业务全功能；系统设置只有 admin 直接进，员工进须输 admin 密码（连错 5 次锁 15 分钟）。
-- **多租户与签发台接口**：后端支持多组织隔离与平台签发接口（开通/续费/停用/重置密码、订阅台账与留痕）。签发台前端不在本仓库内，部署方需自备前端经反向代理调用平台接口，见下文环境变量。
+- **门店系统设置与账号管理**：门店信息、打印抬头、支付方式开关、数据备份导出在系统设置里配；3 个账号（1 个管理员 + 2 个员工），员工进系统设置须输管理员密码。
 
 ## 快速部署（Docker，推荐）
 
@@ -65,9 +79,6 @@ npm start                                       # 默认 4173，单端口托管�
 | `WEB_DIST` | 否 | 前端构建产物目录，默认 `../web/dist` |
 | `SEED_ADMIN_PASSWORD` | 跑种子时 | 种子 admin 口令，只在跑 seed 时需要，不要长期留在生产环境 |
 | `SEED_STAFF_PASSWORD` | 否 | 种子员工口令，未设同 admin |
-| `PLATFORM_ADMIN_USERNAME` | 建平台管理员时 | 签发台平台账号，默认 `platform` |
-| `PLATFORM_ADMIN_PASSWORD` | 建平台管理员时 | 平台管理员口令，至少 8 位，运行 `node scripts/create-platform-admin.js` 创建/重置 |
-| `LITE_CONSOLE_PROXY_SECRET` | 用签发台时 | 签发台反向代理共享密钥；设置后平台接口只接受带该密钥头的反代请求，直连一律拒绝 |
 
 ## 安全须知
 
