@@ -20,7 +20,7 @@ body {
 }
 .num, .ant-table-cell .num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
 /* 扫码框等带图标输入：图标与占位字留足间距，避免首字被图标挡住 */
-.ant-input-affix-wrapper .ant-input-prefix { margin-inline-end: 8px; }
+.ant-input-affix-wrapper .ant-input-prefix { margin-inline-end: 12px; }
 .muted { color: var(--muted); }
 .small { font-size: 12px; }
 .page-title { font-size: 20px; font-weight: 600; margin: 0 0 4px; }

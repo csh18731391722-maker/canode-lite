@@ -28,9 +28,25 @@ const NAV: { key: PageKey; label: string; icon: React.ReactNode }[] = [
   { key: 'customers', label: '客户管理', icon: <TeamOutlined /> },
 ];
 
+// 开单类页面（接诊处方/洗护/零售购物车）切菜单不卸载：开一半切走再回来，
+// 未保存草稿原样保留。只在首次进入后保持挂载隐藏；退出登录 Shell 卸载，
+// 草稿随之清掉，不残留给下一个账号。
+const KEEP_ALIVE: PageKey[] = ['visit', 'grooming', 'retail'];
+
 function Shell() {
   const { user, page, nav, dashboard, logout, storeName } = useApp();
+  const [visited, setVisited] = React.useState<PageKey[]>([]);
+  React.useEffect(() => {
+    if (KEEP_ALIVE.includes(page)) {
+      setVisited((prev) => (prev.includes(page) ? prev : [...prev, page]));
+    }
+  }, [page]);
   if (!user) return <LoginPage />;
+  const keepAlive = (key: PageKey, node: React.ReactNode) => (
+    (page === key || visited.includes(key)) && (
+      <div key={key} style={{ display: page === key ? 'block' : 'none' }}>{node}</div>
+    )
+  );
 
   const badges: Partial<Record<PageKey, number>> = {
     visit: dashboard.waitingVisits,
@@ -118,10 +134,10 @@ function Shell() {
 
         <Content style={{ padding: '20px 24px 32px', maxWidth: 1440, width: '100%', margin: '0 auto' }}>
           {page === 'home' && <HomePage />}
-          {page === 'visit' && <VisitPage />}
+          {keepAlive('visit', <VisitPage />)}
           {page === 'cashier' && <CashierPage />}
-          {page === 'grooming' && <GroomingPage />}
-          {page === 'retail' && <RetailPage />}
+          {keepAlive('grooming', <GroomingPage />)}
+          {keepAlive('retail', <RetailPage />)}
           {page === 'inventory' && <InventoryPage />}
           {page === 'customers' && <CustomersPage />}
           {page === 'settings' && <SettingsPage />}

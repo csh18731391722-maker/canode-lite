@@ -458,6 +458,7 @@ export default function InventoryPage() {
         </Space>
         <Table
           size="small" rowKey="id" dataSource={movements}
+          scroll={{ x: 1170 }}
           locale={{ emptyText: '这个条件下没有库存流水，换个日期或清空筛选再查。' }}
           pagination={{
             current: movementPage, pageSize: 20, total: movementTotal, hideOnSinglePage: true,
@@ -481,7 +482,7 @@ export default function InventoryPage() {
             },
             { title: '关联单号', width: 190, render: (_: unknown, r: MovementRow) => <span className="muted small">{r.refId || '—'}</span> },
             { title: '操作人', width: 100, render: (_: unknown, r: MovementRow) => r.operatorName || '—' },
-            { title: '备注', render: (_: unknown, r: MovementRow) => <span className="muted small">{r.note || ''}</span> },
+            { title: '备注', width: 180, render: (_: unknown, r: MovementRow) => <span className="muted small">{r.note || ''}</span> },
           ]}
         />
       </div>
