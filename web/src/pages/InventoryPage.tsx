@@ -4,7 +4,7 @@ import {
 } from 'antd';
 import { DeleteOutlined, ImportOutlined, PlusOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
-import { api, asList, idemKey } from '../api';
+import { api, asList, resetIdemKey, stableIdemKey } from '../api';
 import { errMsg, fmtTimeBJ, KIND_LABEL, todayBJ, useLabel, yuan, yuanNum, toCents } from '../utils';
 import { useApp } from '../store';
 import ExcelImportModal from '../components/ExcelImportModal';
@@ -236,8 +236,10 @@ export default function InventoryPage() {
           costCents: toCents(r.costYuan),
           expiryDate: r.expiryDate || undefined,
         })),
-        idempotencyKey: idemKey(),
+        // 稳定幂等键：进货过账失败重试复用同键，响应丢失不重复加库存
+        idempotencyKey: stableIdemKey('purchases'),
       });
+      resetIdemKey('purchases');
       message.success(`进货单已过账，${valid.length} 个品种已加库存。`);
       setPurchaseOpen(false);
       setRows([emptyRow(), emptyRow(), emptyRow()]);

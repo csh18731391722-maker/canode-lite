@@ -4,7 +4,7 @@ import {
 } from 'antd';
 import { WalletOutlined, IdcardOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
-import { api, asList, idemKey } from '../api';
+import { api, asList, resetIdemKey, stableIdemKey } from '../api';
 import { errMsg, fmtTimeBJ, ORDER_STATUS, payLabel, SOURCE_LABEL, todayBJ, yuan, toCents } from '../utils';
 import { useApp } from '../store';
 import PaymentModal, { PaymentResult } from '../components/PaymentModal';
@@ -146,11 +146,14 @@ export default function CashierPage() {
     if (!paying) return;
     setBusy(true);
     try {
+      // 稳定幂等键：同一待收单收款失败重试复用同键，响应丢失不重复收款
+      const payScope = `order-pay:${paying.id}`;
       await api.post(`/orders/${paying.id}/pay`, {
         payment: { method: r.method, amountCents: r.payableCents },
         discountCents: r.discountCents,
-        idempotencyKey: idemKey(),
+        idempotencyKey: stableIdemKey(payScope),
       });
+      resetIdemKey(payScope);
       message.success('收款成功，已进今日日结。');
       setPaying(null);
       refreshDashboard();
@@ -228,8 +231,11 @@ export default function CashierPage() {
           amountCents: toCents(refundAmount),
           method: refundMethod,
           reason: '收银页退款',
-          idempotencyKey: idemKey(),
+          // 稳定幂等键：同一单退款失败重试复用同键，响应丢失不重复退款；
+          // 成功后换新，下一笔部分退款是新会话
+          idempotencyKey: stableIdemKey(`order-refund:${refundData.order.id}`),
         });
+      resetIdemKey(`order-refund:${refundData.order.id}`);
       const parts = [`退款 ${yuan(r.refund?.amountCents ?? toCents(refundAmount))} 完成`];
       if (r.refund?.restocked?.length) parts.push(`已退回库存：${r.refund.restocked.map((x) => `${x.name}×${x.qty}${x.unit || ''}`).join('、')}`);
       if (r.refund?.cardTimesReturned) parts.push(`次卡退回 ${r.refund.cardTimesReturned} 次`);

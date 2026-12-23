@@ -103,6 +103,28 @@ export const idemKey = () =>
   (crypto as Crypto & { randomUUID?: () => string }).randomUUID?.() ||
   `k-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
+// 稳定幂等键：一次业务会话（一次收款/退款/充值/进货）一个键。
+// 请求在服务器成功但响应丢失、或报错后重试，复用同一键，后端回放首次结果不重复执行；
+// 每次点击现生成新键等于没有防重。键存 sessionStorage，页面切换/刷新后重试仍是同一键；
+// 成功后 resetIdemKey 换新，退出登录 sessionStorage.clear() 一并清掉。
+const IDEM_PREFIX = 'canode_lite_idem:';
+
+export function stableIdemKey(scope: string): string {
+  try {
+    const existing = sessionStorage.getItem(IDEM_PREFIX + scope);
+    if (existing) return existing;
+    const k = idemKey();
+    sessionStorage.setItem(IDEM_PREFIX + scope, k);
+    return k;
+  } catch {
+    return idemKey();
+  }
+}
+
+export function resetIdemKey(scope: string): void {
+  try { sessionStorage.removeItem(IDEM_PREFIX + scope); } catch { /* ignore */ }
+}
+
 /** 后端列表接口返回 {items/customers/visits/orders/grooming/users/logs/purchases/results}，统一成数组 */
 export function asList<T>(data: unknown): T[] {
   if (Array.isArray(data)) return data as T[];

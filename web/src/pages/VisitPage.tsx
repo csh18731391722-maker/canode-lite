@@ -1,9 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert, Button, Col, Empty, Input, InputNumber, Row, Spin, Steps, Table, Tag, message,
 } from 'antd';
 import { DeleteOutlined, PrinterOutlined, SaveOutlined } from '@ant-design/icons';
-import { api, asList, idemKey, normalizeCustomer, unwrap } from '../api';
+import { api, asList, normalizeCustomer, resetIdemKey, stableIdemKey, unwrap } from '../api';
+import { clearDraft, loadDraft, saveDraft } from '../drafts';
+import { useRevisitRefresh } from '../hooks';
 import { errMsg, fmtTimeBJ, memberDiscountOf, speciesLabel, VISIT_STATUS, vitalsHints, vitalsText, yuan, yuanNum, toCents } from '../utils';
 import { useApp } from '../store';
 import CatalogSearch from '../components/CatalogSearch';
@@ -14,6 +16,24 @@ import type { CatalogItem, Customer, LineItem, Visit } from '../types';
 const STEP_OF: Record<string, number> = {
   waiting: 1, in_progress: 1, unpaid: 2, done: 3,
 };
+
+/** 未保存草稿快照：病历 + 体征 + 费用明细（含用法用量） */
+interface VisitDraft {
+  chief: string; diagnosis: string; advice: string;
+  weight: number | null; tempC: number | null; heartRate: number | null;
+  respRate: number | null; spo2: number | null; bpSys: number | null; bpDia: number | null;
+  items: LineItem[];
+}
+
+const draftOfVisit = (v: Visit): VisitDraft => ({
+  chief: v.chiefComplaint || '',
+  diagnosis: v.diagnosis || '',
+  advice: v.advice || '',
+  weight: v.weightKg ?? v.pet?.weightKg ?? null,
+  tempC: v.tempC ?? null, heartRate: v.heartRate ?? null, respRate: v.respRate ?? null,
+  spo2: v.spo2 ?? null, bpSys: v.bpSystolic ?? null, bpDia: v.bpDiastolic ?? null,
+  items: (v.items || []).map((i) => ({ ...i })),
+});
 
 /** 接诊一页：病历 + 医疗费用清单 + 收款，收款结清即就诊完成 */
 export default function VisitPage() {
@@ -41,6 +61,9 @@ export default function VisitPage() {
   const [payOpen, setPayOpen] = useState(false);
   const [printData, setPrintData] = useState<PrintData | null>(null);
   const [lastPay, setLastPay] = useState<{ method: string; paidCents: number; discountCents: number } | null>(null);
+  // 草稿基线：服务器已保存内容快照。与基线不同才存草稿，相同（刚保存/刚打开）清草稿
+  const baselineRef = useRef<string>('');
+  const draftScope = { orgId: org?.id, userId: user?.id };
 
   useEffect(() => { setVisitId(params.visitId); }, [params.visitId]);
 
@@ -56,6 +79,7 @@ export default function VisitPage() {
   }, []);
 
   const applyVisit = useCallback((v: Visit) => {
+    baselineRef.current = JSON.stringify(draftOfVisit(v));
     setVisit(v);
     setChief(v.chiefComplaint || '');
     setDiagnosis(v.diagnosis || '');
@@ -80,10 +104,28 @@ export default function VisitPage() {
         } catch { /* 储值显示失败不挡接诊 */ }
       }
       applyVisit(v);
+      // 恢复未保存草稿：刷新/重开浏览器后打开同一就诊，写一半的内容回来。
+      // 就诊已收款/挂账（不可编辑）时草稿作废清掉，不覆盖服务器结果。
+      const scope = { orgId: org?.id, userId: user?.id };
+      const draft = loadDraft<VisitDraft>(scope, 'visit', v.id);
+      if (draft) {
+        if (['waiting', 'in_progress'].includes(v.status) && JSON.stringify(draft) !== baselineRef.current) {
+          setChief(draft.chief || '');
+          setDiagnosis(draft.diagnosis || '');
+          setAdvice(draft.advice || '');
+          setWeight(draft.weight ?? null); setTempC(draft.tempC ?? null);
+          setHeartRate(draft.heartRate ?? null); setRespRate(draft.respRate ?? null);
+          setSpo2(draft.spo2 ?? null); setBpSys(draft.bpSys ?? null); setBpDia(draft.bpDia ?? null);
+          setItems(Array.isArray(draft.items) ? draft.items : []);
+          message.info('已恢复未保存草稿（上次没保存的内容），确认无误后点保存病历或直接收款。');
+        } else if (!['waiting', 'in_progress'].includes(v.status)) {
+          clearDraft(scope, 'visit', v.id);
+        }
+      }
     } catch (e) {
       setError(errMsg(e));
     } finally { setLoading(false); }
-  }, [applyVisit]);
+  }, [applyVisit, org?.id, user?.id]);
 
   useEffect(() => {
     if (visitId) void load(visitId);
@@ -104,6 +146,27 @@ export default function VisitPage() {
     () => items.reduce((sum, i) => sum + memberDiscountOf(Math.round(i.priceCents * i.qty), medicalRate), 0),
     [items, medicalRate],
   );
+
+  // 未保存内容实时存浏览器（防抖 400ms）：刷新/关浏览器不丢；与基线一致时清草稿
+  useEffect(() => {
+    if (!visit || !editable) return;
+    const draft: VisitDraft = {
+      chief, diagnosis, advice, weight, tempC, heartRate, respRate, spo2, bpSys, bpDia, items,
+    };
+    const t = window.setTimeout(() => {
+      if (JSON.stringify(draft) === baselineRef.current) clearDraft(draftScope, 'visit', visit.id);
+      else saveDraft(draftScope, 'visit', visit.id, draft);
+    }, 400);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visit?.id, editable, chief, diagnosis, advice, weight, tempC, heartRate, respRate, spo2, bpSys, bpDia, items]);
+
+  // 切回接诊页/窗口聚焦：静默刷新队列；正在编辑的就诊绝不重拉覆盖草稿，
+  // 已挂账/已完成就诊重拉一次拿最新状态（别人可能已在收银台收款）
+  useRevisitRefresh('visit', () => {
+    void loadQueue();
+    if (visitId && visit && !editable) void load(visitId);
+  });
 
   const save = async (silent = false): Promise<boolean> => {
     if (!visit) return false;
@@ -133,6 +196,7 @@ export default function VisitPage() {
           customer: { ...(v.customer || visit.customer), storedBalanceCents: v.customer?.storedBalanceCents ?? visit.customer?.storedBalanceCents, memberDiscounts: v.customer?.memberDiscounts ?? visit.customer?.memberDiscounts } as Customer,
         });
       }
+      clearDraft(draftScope, 'visit', visit.id);
       if (!silent) message.success('病历已保存。');
       refreshDashboard();
       return true;
@@ -170,19 +234,23 @@ export default function VisitPage() {
     if (!visit) return;
     setBusy(true);
     try {
+      // 稳定幂等键：同一就诊收款失败重试复用同键，响应丢失也不会重复收款
+      const payScope = `visit-pay:${visit.id}`;
       if (status === 'unpaid' && visit.orderId) {
         await api.post(`/orders/${visit.orderId}/pay`, {
           payment: { method: r.method, amountCents: r.payableCents },
           discountCents: r.discountCents,
-          idempotencyKey: idemKey(),
+          idempotencyKey: stableIdemKey(payScope),
         });
       } else {
         await api.post(`/visits/${visit.id}/checkout`, {
           discountCents: r.discountCents,
           payment: { method: r.method, amountCents: r.payableCents },
-          idempotencyKey: idemKey(),
+          idempotencyKey: stableIdemKey(payScope),
         });
       }
+      resetIdemKey(payScope);
+      clearDraft(draftScope, 'visit', visit.id);
       setLastPay({ method: r.method, paidCents: r.payableCents, discountCents: r.discountCents });
       setPayOpen(false);
       message.success('收款成功，就诊已完成，药品库存已扣减。');
@@ -199,6 +267,7 @@ export default function VisitPage() {
     try {
       if (editable) await save(true);
       await api.post(`/visits/${visit.id}/hold`);
+      clearDraft(draftScope, 'visit', visit.id);
       setPayOpen(false);
       message.success('已挂账生成待收单，可在收银页收款。');
       refreshDashboard();

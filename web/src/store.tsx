@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { api, setToken, setUnauthorizedHandler } from './api';
+import { clearAllDrafts } from './drafts';
 import type { Dashboard, Organization, User } from './types';
 
 export type PageKey = 'home' | 'visit' | 'cashier' | 'grooming' | 'retail' | 'inventory' | 'customers' | 'settings';
@@ -71,6 +72,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const logout = useCallback(() => {
     setToken('');
     sessionStorage.clear();
+    clearAllDrafts();
     setUser(null);
     setOrg(null);
     setPage('home');
@@ -85,7 +87,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setParams({});
   }, []);
 
-  useEffect(() => { setUnauthorizedHandler((message, code) => { setUser(null); setOrg(null); if (code === 'SESSION_KICKED' && message) setAuthNotice(message); }); }, []);
+  useEffect(() => { setUnauthorizedHandler((message, code) => { clearAllDrafts(); setUser(null); setOrg(null); if (code === 'SESSION_KICKED' && message) setAuthNotice(message); }); }, []);
 
   // 已有 token 时恢复登录态
   useEffect(() => {

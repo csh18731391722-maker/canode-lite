@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, Button, Form, InputNumber, Modal, Radio, Select, Tabs, message } from 'antd';
-import { api, asList, idemKey, normalizeCustomer } from '../api';
+import { api, asList, normalizeCustomer, resetIdemKey, stableIdemKey } from '../api';
 import { errMsg, yuan, toCents } from '../utils';
 import { useApp } from '../store';
 import PetSearch, { SearchHit } from './PetSearch';
@@ -82,8 +82,10 @@ export default function MemberModal(p: Props) {
           groomingDiscountRate: v.groomingDiscountRate ?? null,
           retailDiscountRate: v.retailDiscountRate ?? null,
           payment: { method: v.method, amountCents },
-          idempotencyKey: idemKey(),
+          // 稳定幂等键：同一客户充值失败重试复用同键，响应丢失不重复充值
+          idempotencyKey: stableIdemKey(`member-recharge:${customer.id}`),
         });
+        resetIdemKey(`member-recharge:${customer.id}`);
         message.success(`已为 ${customer.name} 充值 ${yuan(amountCents)}${v.gift ? `（赠送 ${yuan(toCents(v.gift))}）` : ''}，已进今日日结。`);
       } else if (tab === 'card') {
         const pkg = packages.find((x) => x.id === v.packageItemId);
@@ -91,11 +93,16 @@ export default function MemberModal(p: Props) {
           customerId: customer.id,
           packageItemId: v.packageItemId,
           payment: { method: v.method, amountCents: pkg?.priceCents ?? 0 },
-          idempotencyKey: idemKey(),
+          idempotencyKey: stableIdemKey(`member-cards:${customer.id}`),
         });
+        resetIdemKey(`member-cards:${customer.id}`);
         message.success(`已为 ${customer.name} 办理「${pkg?.name || '次卡'}」，已进今日日结。`);
       } else {
-        const r = await api.post<{ refundCents?: number }>('/member/refund-card', { customerId: customer.id });
+        const r = await api.post<{ refundCents?: number }>('/member/refund-card', {
+          customerId: customer.id,
+          idempotencyKey: stableIdemKey(`member-refund-card:${customer.id}`),
+        });
+        resetIdemKey(`member-refund-card:${customer.id}`);
         message.success(`已退还 ${customer.name} 储值剩余本金 ${r?.refundCents != null ? yuan(r.refundCents) : ''}（赠金不退）。`);
       }
       refreshDashboard();

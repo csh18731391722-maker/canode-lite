@@ -3,7 +3,9 @@ import {
   Alert, Button, Col, Input, InputNumber, Pagination, Row, Space, Table, Tag, message,
 } from 'antd';
 import { BarcodeOutlined, DeleteOutlined, PauseCircleOutlined } from '@ant-design/icons';
-import { api, asList, idemKey, normalizeCustomer, unwrap, ApiError } from '../api';
+import { api, asList, normalizeCustomer, resetIdemKey, stableIdemKey, unwrap, ApiError } from '../api';
+import { clearDraft, loadDraft, saveDraft } from '../drafts';
+import { useRevisitRefresh } from '../hooks';
 import { errMsg, memberDiscountOf, yuan, yuanNum, toCents } from '../utils';
 import { useApp } from '../store';
 import CatalogSearch from '../components/CatalogSearch';
@@ -12,8 +14,15 @@ import PaymentModal, { PaymentResult } from '../components/PaymentModal';
 import type { CatalogItem, Customer, LineItem, Order } from '../types';
 
 /** 零售：扫码聚焦只匹配商品；非商品明确提示；购物车 + 挂单 */
+interface RetailDraft {
+  cart: LineItem[];
+  customer: Customer | null;
+  resumedHeldId: string | null;
+}
+
 export default function RetailPage() {
-  const { refreshDashboard } = useApp();
+  const { refreshDashboard, user, org } = useApp();
+  const draftScope = { orgId: org?.id, userId: user?.id };
   const [cart, setCart] = useState<LineItem[]>([]);
   const [scan, setScan] = useState('');
   const [scanWarn, setScanWarn] = useState('');
@@ -54,6 +63,39 @@ export default function RetailPage() {
   }, [loadProducts, loadHeld, productsPage, heldPage]);
 
   useEffect(() => { void loadProducts(1); void loadHeld(1); focusScan(); }, [loadProducts, loadHeld]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 购物车草稿：刷新/重开浏览器后恢复（按组织+账号存一份）；结账/挂单成功后购物车清空即清草稿
+  const draftRestoredRef = useRef(false);
+  useEffect(() => {
+    if (draftRestoredRef.current || !org?.id || !user?.id) return;
+    draftRestoredRef.current = true;
+    const draft = loadDraft<RetailDraft>({ orgId: org.id, userId: user.id }, 'retail-cart');
+    if (draft && Array.isArray(draft.cart) && draft.cart.length) {
+      setCart(draft.cart);
+      setResumedHeldId(draft.resumedHeldId || null);
+      if (draft.customer?.id) {
+        setCustomer(draft.customer);
+        // 储值/折扣可能已变，静默重拉客户最新数据
+        api.get(`/customers/${draft.customer.id}`)
+          .then((c) => setCustomer(normalizeCustomer<Customer & Record<string, unknown>>(c)))
+          .catch(() => { /* 用草稿里的客户信息结账 */ });
+      }
+      message.info('已恢复未结账的购物车草稿。');
+    }
+  }, [org?.id, user?.id]);
+
+  useEffect(() => {
+    if (!draftRestoredRef.current) return;
+    const t = window.setTimeout(() => {
+      if (!cart.length && !customer) clearDraft(draftScope, 'retail-cart');
+      else saveDraft(draftScope, 'retail-cart', undefined, { cart, customer, resumedHeldId } satisfies RetailDraft);
+    }, 400);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cart, customer, resumedHeldId]);
+
+  // 切回零售页/窗口聚焦：静默刷新商品库存与挂单列表，购物车原样保留
+  useRevisitRefresh('retail', () => { void load(); });
 
   const totalCents = useMemo(() => cart.reduce((s, i) => s + Math.round(i.priceCents * i.qty), 0), [cart]);
   const retailRate = customer?.memberDiscounts?.retail ?? null;
@@ -141,8 +183,11 @@ export default function RetailPage() {
         items: cart.map((i) => ({ catalogItemId: i.catalogItemId, name: i.name, unit: i.unit, priceCents: i.priceCents, qty: i.qty })),
         discountCents: r.discountCents,
         payment: { method: r.method, amountCents: r.payableCents },
-        idempotencyKey: idemKey(),
+        // 稳定幂等键：结账失败重试复用同键，响应丢失不重复扣库存/收款
+        idempotencyKey: stableIdemKey('retail-checkout'),
       });
+      resetIdemKey('retail-checkout');
+      clearDraft(draftScope, 'retail-cart');
       if (resumedHeldId) {
         await api.post(`/orders/${resumedHeldId}/cancel`).catch(() => undefined);
       }

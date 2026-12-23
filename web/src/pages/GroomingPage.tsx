@@ -3,7 +3,8 @@ import {
   Alert, Button, Checkbox, Col, Form, Input, InputNumber, Modal, Row, Select, Space, Table, Tag, message,
 } from 'antd';
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
-import { api, asList, idemKey, normalizeCustomer, unwrap } from '../api';
+import { api, asList, normalizeCustomer, resetIdemKey, stableIdemKey, unwrap } from '../api';
+import { useRevisitRefresh } from '../hooks';
 import { errMsg, fmtTimeBJ, GROOM_STATUS, memberDiscountOf, ORDER_STATUS, speciesLabel, todayBJ, yuan, yuanNum, toCents } from '../utils';
 import { useApp } from '../store';
 import PetSearch, { SearchHit } from '../components/PetSearch';
@@ -32,7 +33,7 @@ export default function GroomingPage() {
   const [quickForm] = Form.useForm();
   const [newForm] = Form.useForm();
 
-  const loadToday = useCallback(async (page = 1) => {
+  const loadToday = useCallback(async (page = 1, silent = false) => {
     try {
       const d = await api.get<{ grooming?: GroomingOrder[]; total?: number }>(
         `/grooming?date=${todayBJ()}&page=${page}&pageSize=20`);
@@ -41,11 +42,14 @@ export default function GroomingPage() {
       setTodayPage(page);
       setError('');
     } catch (e) {
-      setError(errMsg(e));
+      if (!silent) setError(errMsg(e));
     }
   }, []);
 
   useEffect(() => { void loadToday(); }, [loadToday]);
+
+  // 切回洗护页/窗口聚焦：静默刷新今日列表，正在开的洗护单（宠物/项目/核销）原样保留
+  useRevisitRefresh('grooming', () => { void loadToday(todayPage, true); });
 
   // 从挂号/客户页直达带 petId 时，尝试补全宠物信息
   useEffect(() => {
@@ -157,12 +161,16 @@ export default function GroomingPage() {
         itemId: order.items?.[Number(idx)]?.id || items[Number(idx)]?.id,
         visitItemIndex: Number(idx),
       }));
+      // 稳定幂等键：同一洗护单结账失败重试复用同键（新单建单后 scope 仍按宠物，
+      // 不随 payTarget 变化换键），响应丢失不重复收款/核销
+      const payScope = payTarget ? `grooming-pay:${payTarget.id}` : `grooming-pay:new:${pet?.id || ''}`;
       await api.post(`/grooming/${order.id}/checkout`, {
         discountCents: r.discountCents,
         payment: { method: r.method, amountCents: r.payableCents },
         cardRedemptions,
-        idempotencyKey: idemKey(),
+        idempotencyKey: stableIdemKey(payScope),
       });
+      resetIdemKey(payScope);
       message.success('洗护收款成功。');
       // 核销后刷新客户次卡剩余，避免左侧仍显示旧次数
       const cid = customer?.id || order.customerId;
